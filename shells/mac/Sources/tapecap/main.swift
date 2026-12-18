@@ -1,0 +1,3 @@
+import TapeCapCore
+
+TapeCapCLI.run()

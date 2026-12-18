@@ -1,0 +1,53 @@
+[project]
+name = "tape"
+version = "0.1.0"
+description = "Local-first, bot-free meeting recorder for macOS: audio in, markdown notes out"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "soundfile",
+]
+
+[project.urls]
+Homepage = "https://github.com/ramsrib/tape"
+Repository = "https://github.com/ramsrib/tape"
+Issues = "https://github.com/ramsrib/tape/issues"
+
+# Backends are plugins: core stays dependency-lean, each provider is an
+# extra. The built-in local backend is simply plugin #1.
+[project.optional-dependencies]
+local = [
+    "parakeet-mlx",
+]
+
+[project.scripts]
+tape = "tape.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["tape"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+    "/debug",
+    "/shells/mac/.build",
+]
+
+[dependency-groups]
+dev = ["pytest", "pyyaml", "ruff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP"]
+ignore = ["E501"]

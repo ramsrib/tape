@@ -1,0 +1,3 @@
+import TapeBarCore
+
+TapeBarApp.run()

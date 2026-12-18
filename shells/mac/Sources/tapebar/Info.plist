@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>tape</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleExecutable</key>
+	<string>tapebar</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.sriramb.tape.bar</string>
+	<key>CFBundleName</key>
+	<string>tape</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>tape records your side of a meeting; transcription happens on-device by default.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>tape records the other participants of a meeting via system audio, bot-free.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>tape saves each meeting's markdown note into Documents/tape.</string>
+</dict>
+</plist>
