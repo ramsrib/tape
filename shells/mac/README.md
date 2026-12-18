@@ -1,6 +1,6 @@
 # tape mac shell
 
-Swift, owns everything platform-coupled. Targets latest macOS only.
+Swift, owns everything platform-coupled. Targets macOS 15+ (Sequoia, Apple Silicon).
 Package layout (`Package.swift`):
 
 - `TapeCapCore` + `tapecap` — Core Audio process tap + `AVAudioEngine` mic recorder.

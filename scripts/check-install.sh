@@ -14,16 +14,6 @@ SIGN_ID=$1
 
 [[ ${ALLOW_RESIGN:-} == 1 ]] && exit 0
 
-# Team of the identity we're about to sign with: "Developer ID Application: Name (TEAM)".
-new_team=""
-[[ $SIGN_ID != "-" ]] && new_team=$(sed -nE 's/.*\(([A-Z0-9]{10})\)$/\1/p' <<<"$SIGN_ID")
-
-# Team of whatever is installed now ("not set" for ad-hoc, empty when absent).
-old_team=""
-if [[ -d $APP ]]; then
-    old_team=$(codesign -dv "$APP" 2>&1 | sed -n 's/^TeamIdentifier=//p')
-fi
-
 refuse() {
     echo "!! make app: refusing to replace $APP" >&2
     echo "   $1" >&2
@@ -34,6 +24,19 @@ refuse() {
     echo "   the Developer ID, or override with ALLOW_RESIGN=1 make app." >&2
     exit 1
 }
+
+# Team of the identity we're about to sign with: "Developer ID Application: Name (TEAM)".
+new_team=""
+[[ $SIGN_ID != "-" ]] && new_team=$(sed -nE 's/.*\(([A-Z0-9]{10})\)$/\1/p' <<<"$SIGN_ID")
+
+# Team of whatever is installed now ("not set" for ad-hoc, empty when absent).
+old_team=""
+if [[ -d $APP ]]; then
+    if ! sig_info=$(codesign -dv "$APP" 2>&1); then
+        refuse "Installed app signature could not be inspected (unsigned or damaged)."
+    fi
+    old_team=$(sed -n 's/^TeamIdentifier=//p' <<<"$sig_info")
+fi
 
 if [[ -z $new_team ]]; then
     # Nothing installed: an ad-hoc dev install harms nothing.

@@ -29,8 +29,10 @@ DEFAULT_RETENTION_DAYS = 7
 
 
 def find_tapecap() -> Path | None:
-    """Locate the tapecap binary across PATH, ~/.tape/bin, and a local release build."""
+    """Locate the tapecap binary across explicit app-bundle env, PATH,
+    ~/.tape/bin, Tape.app, and a local release build."""
     candidates = [
+        os.environ.get("TAPE_TAPECAP_PATH"),
         shutil.which("tapecap"),
         TAPE_HOME / "bin" / "tapecap",
         Path("/Applications/Tape.app/Contents/Helpers/tapecap"),

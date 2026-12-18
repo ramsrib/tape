@@ -12,12 +12,16 @@ let repoRoot: URL = {
     if fm.fileExists(atPath: installed.appendingPathComponent("pyproject.toml").path) {
         return installed
     }
+    #if DEBUG
     return URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()  // TapeBarCore
         .deletingLastPathComponent()  // Sources
         .deletingLastPathComponent()  // mac
         .deletingLastPathComponent()  // shells
         .deletingLastPathComponent()  // repo root
+    #else
+    return installed
+    #endif
 }()
 
 let configPath = FileManager.default.homeDirectoryForCurrentUser
@@ -54,7 +58,14 @@ func tapeProcess(_ arguments: [String]) throws -> Process {
     let p = Process()
     p.currentDirectoryURL = repoRoot
     p.executableURL = URL(fileURLWithPath: uv)
-    p.arguments = ["run", "--extra", "local", "tape"] + arguments
+    p.arguments = ["run", "--no-sync", "--extra", "local", "tape"] + arguments
+    var env = ProcessInfo.processInfo.environment
+    let bundledTapecap = Bundle.main.bundleURL
+        .appendingPathComponent("Contents/Helpers/tapecap").path
+    if FileManager.default.isExecutableFile(atPath: bundledTapecap) {
+        env["TAPE_TAPECAP_PATH"] = bundledTapecap
+    }
+    p.environment = env
     return p
 }
 

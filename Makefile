@@ -16,10 +16,10 @@ setup: # install engine deps (local backend + dev tools included)
 	uv sync --extra local
 
 lint: # ruff lint checks on engine and tests
-	uv run ruff check tape/ tests/
+	uv run --no-sync ruff check tape/ tests/
 
 test: # engine + CLI + invariant unit tests
-	uv run pytest -q
+	uv run --no-sync pytest -q
 
 swift-test: # Swift unit tests (TapeCapCore + TapeBarCore; no hardware/UI needed)
 	cd shells/mac && swift test
@@ -30,7 +30,7 @@ swift-build: # release-build Swift shells without installing (safe mid-recording
 check: lint test swift-test swift-build # full verification gate (safe to run mid-recording)
 
 config: # show effective config + profiles
-	uv run tape config
+	uv run --no-sync tape config
 
 bar: # build + run the menu-bar app from the terminal (dev loop)
 	cd shells/mac && swift build && .build/debug/tapebar
@@ -40,14 +40,12 @@ app: # bundle Tape.app (with tapecap helper), sign, install (refuses mid-recordi
 		echo "a recording is in progress (tapecap running) — installing now would kill it and"; \
 		echo "break the recorder binary under it. Stop the recording first."; exit 1; fi
 	@./scripts/check-install.sh "$(SIGN_ID)"
+	# Remove cached tapebar binary if Info.plist is newer so embedded __info_plist never goes stale
+	@if [ -f shells/mac/.build/release/tapebar ] && [ shells/mac/Sources/tapebar/Info.plist -nt shells/mac/.build/release/tapebar ]; then \
+		rm -f shells/mac/.build/release/tapebar; fi
 	cd shells/mac && swift build -c release
 	@if pgrep -x tapecap >/dev/null; then \
 		echo "a recording started during the build — not installing. Stop it first."; exit 1; fi
-	mkdir -p ~/.tape/bin
-	# stage + rename: a new inode (macOS SIGKILLs launches of an executable
-	# rewritten in place) and never a half-copied binary at the final path
-	cp shells/mac/.build/release/tapecap ~/.tape/bin/.tapecap.new
-	mv -f ~/.tape/bin/.tapecap.new ~/.tape/bin/tapecap
 	rm -rf /Applications/Tape.app
 	mkdir -p /Applications/Tape.app/Contents/MacOS
 	mkdir -p /Applications/Tape.app/Contents/Helpers
@@ -62,6 +60,10 @@ app: # bundle Tape.app (with tapecap helper), sign, install (refuses mid-recordi
 	codesign --force --options runtime \
 		--entitlements shells/mac/Entitlements.plist \
 		--sign "$(SIGN_ID)" /Applications/Tape.app
+	# stage + rename signed helper to ~/.tape/bin/tapecap (new inode avoids SIGKILL)
+	mkdir -p ~/.tape/bin
+	cp /Applications/Tape.app/Contents/Helpers/tapecap ~/.tape/bin/.tapecap.new
+	mv -f ~/.tape/bin/.tapecap.new ~/.tape/bin/tapecap
 	@codesign --verify --deep /Applications/Tape.app && echo "signed ✔  →  open /Applications/Tape.app"
 
 kill: # quit tapebar (refuses while a recording is in progress)

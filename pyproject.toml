@@ -33,9 +33,25 @@ build-backend = "hatchling.build"
 packages = ["tape"]
 
 [tool.hatch.build.targets.sdist]
-exclude = [
-    "/debug",
-    "/shells/mac/.build",
+only-include = [
+    "AGENTS.md",
+    "ARCHITECTURE.md",
+    "LICENSE",
+    "Makefile",
+    "README.md",
+    "assets",
+    "docs",
+    "pyproject.toml",
+    "scripts",
+    "shells/mac/Entitlements.plist",
+    "shells/mac/Package.swift",
+    "shells/mac/README.md",
+    "shells/mac/Sources",
+    "shells/mac/Tests",
+    "shells/mac/icon",
+    "tape",
+    "tests",
+    "uv.lock",
 ]
 
 [dependency-groups]

@@ -1,4 +1,5 @@
 .venv/
+.env
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -6,5 +7,6 @@ __pycache__/
 *.egg-info/
 .coverage
 dist/
+homebrew-tap/
 shells/mac/.build/
 .DS_Store

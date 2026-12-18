@@ -24,11 +24,12 @@ a plain file you own.
   profiles anytime from the menu bar or CLI.
 - **Offline echo cancellation** — on speakers, far-side bleed into your mic is
   cancelled *after* the call from the recorded audio via `libspeexdsp`, backed
-  by text-level crosstalk deduplication. Nothing ever touches or degrades the
-  live call audio.
-- **Calm menu-bar app** — meetings record themselves when a meeting app (Zoom,
-  Teams, Slack, Discord, Webex, FaceTime, or any browser call) holds the mic,
-  and stop automatically when you hang up. No notifications: the cassette icon
+  by text-level crosstalk deduplication. With hardware AEC off (the default),
+  nothing touches the live call audio.
+- **Calm menu-bar app** — meetings record themselves when an allowlisted meeting
+  app (Zoom, Teams, Slack, Discord, Webex, FaceTime, Chrome, Safari, Arc,
+  Brave, Firefox, Edge, or Vivaldi) holds the mic, and stop automatically when
+  you hang up. No notifications: the cassette icon
   is the status (outline = ready, red dot + running clock = recording, dimmed =
   transcribing). Music playback never triggers it.
 - **Plain Markdown notes you own** — written once to
@@ -62,9 +63,18 @@ release.
 
 Requires an **Apple Silicon Mac on macOS 15+ (Sequoia)**.
 
-### From source (development)
+### Manual ZIP install or from source (development)
 
-Requires macOS 15+ and Xcode Command Line Tools (`xcode-select --install`):
+If you download `Tape-<version>-darwin-arm64.zip` directly from Releases, drag
+`Tape.app` to `/Applications` and install the matching tagged engine:
+
+```bash
+brew install uv ffmpeg speexdsp
+git clone --depth 1 --branch v0.1.0 https://github.com/ramsrib/tape ~/.tape/engine
+cd ~/.tape/engine && uv sync --locked --python 3.12 --extra local
+```
+
+To build from source (requires macOS 15+ and Xcode Command Line Tools):
 
 ```bash
 git clone https://github.com/ramsrib/tape && cd tape
@@ -99,7 +109,9 @@ Enable **Launch at Login** from the cassette menu.
 
 ## CLI
 
-Every engine command works standalone from the terminal:
+Every engine command works standalone from the terminal (from a repo checkout,
+or with `uv run --project ~/.tape/engine --extra local tape …` after a Homebrew
+install):
 
 ```bash
 uv run tape record --title "Weekly sync" --source zoom   # Ctrl+C to stop
@@ -174,11 +186,15 @@ cross-process contracts.
 - **Local by default:** audio never leaves your Mac when using the default
   `local` profile. Cloud backends upload audio only for profiles you explicitly
   configure and select.
-- **Short-lived audio spools:** raw WAV segments live in `~/.tape/spool/` only
-  for `retention_days` (default 7, so you can debug or retranscribe) and are
-  expired automatically by `tape cleanup`.
+- **Short-lived finalized spools:** raw WAV segments live in `~/.tape/spool/`.
+  `tape cleanup` (triggered opportunistically by the menu-bar app after each
+  meeting) deletes **finalized** (`done`) spools older than `retention_days`
+  (default 7); failed or unfinalized recordings are kept until you retry or
+  delete them.
 - **Plain files:** notes are standard Markdown in `~/Documents/tape/`. Delete
-  `~/.tape/` anytime to wipe all configuration, spools, and caches.
+  `~/.tape/spool` or `~/.tape/config.toml` anytime (note: `~/.tape/engine` holds
+  the Homebrew-managed engine; Hugging Face model weights live in
+  `~/.cache/huggingface`).
 
 ## License
 

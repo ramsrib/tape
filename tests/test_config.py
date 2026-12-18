@@ -260,3 +260,11 @@ def test_secret_field_cannot_be_written_to_unsupported_backend_and_is_always_red
     # Even if hand-edited onto a local profile, human output still masks it
     prof = cfg_mod.Profile(backend="local", model="m", options={"api_key": "dg_secret"})
     assert cfg_mod.redacted(prof)["api_key"] == "••••••"
+
+
+def test_find_tapecap_prefers_explicit_env_override(tmp_path, monkeypatch):
+    helper = tmp_path / "tapecap"
+    helper.write_text("#!/bin/sh\n")
+    helper.chmod(0o755)
+    monkeypatch.setenv("TAPE_TAPECAP_PATH", str(helper))
+    assert cfg_mod.find_tapecap() == helper

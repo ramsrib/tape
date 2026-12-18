@@ -18,19 +18,27 @@ PYPROJECT=pyproject.toml
 part=${1:?usage: next-version.sh <patch|minor|major> <cask-file>}
 cask_file=${2:?usage: next-version.sh <patch|minor|major> <cask-file>}
 
+case $part in
+    patch|minor|major) ;;
+    *) echo "!! bump must be patch, minor or major, not '$part'" >&2; exit 1 ;;
+esac
+
+[[ -f $cask_file ]] || { echo "!! cask file missing: $cask_file" >&2; exit 1; }
+
 current=$(plutil -extract CFBundleShortVersionString raw "$PLIST")
 build=$(plutil -extract CFBundleVersion raw "$PLIST")
-cask=""
-cask_sha=""
-if [[ -f $cask_file ]]; then
-    cask=$(sed -nE 's/^  version "(.*)"/\1/p' "$cask_file")
-    cask_sha=$(sed -nE 's/^  sha256 "([0-9a-f]{64})"/\1/p' "$cask_file")
-fi
 
-[[ $current =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] \
-    || { echo "!! Info.plist version '$current' is not X.Y.Z" >&2; exit 1; }
-major=${BASH_REMATCH[1]} minor=${BASH_REMATCH[2]} patch=${BASH_REMATCH[3]}
-[[ $build =~ ^[0-9]+$ ]] || { echo "!! CFBundleVersion '$build' is not a number" >&2; exit 1; }
+[[ $current =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
+    || { echo "!! Info.plist version '$current' is not canonical X.Y.Z" >&2; exit 1; }
+major=$((10#${BASH_REMATCH[1]}))
+minor=$((10#${BASH_REMATCH[2]}))
+patch=$((10#${BASH_REMATCH[3]}))
+[[ $build =~ ^(0|[1-9][0-9]*)$ ]] || { echo "!! CFBundleVersion '$build' is not a decimal integer" >&2; exit 1; }
+build_num=$((10#$build))
+
+cask=$(sed -nE 's/^  version "([^"]+)"$/\1/p' "$cask_file")
+[[ $(wc -l <<<"$cask") -eq 1 && -n $cask ]] || { echo "!! malformed version stanza in $cask_file" >&2; exit 1; }
+cask_sha=$(sed -nE 's/^  sha256 "([0-9a-f]{64})"$/\1/p' "$cask_file")
 
 if ! git rev-parse -q --verify "refs/tags/v$current" >/dev/null || [[ $cask != "$current" || -z $cask_sha ]]; then
     echo "$current"
@@ -41,12 +49,11 @@ case $part in
     patch) patch=$((patch + 1)) ;;
     minor) minor=$((minor + 1)) patch=0 ;;
     major) major=$((major + 1)) minor=0 patch=0 ;;
-    *) echo "!! bump must be patch, minor or major, not '$part'" >&2; exit 1 ;;
 esac
 next="$major.$minor.$patch"
 
 plutil -replace CFBundleShortVersionString -string "$next" "$PLIST"
-plutil -replace CFBundleVersion -string "$((build + 1))" "$PLIST"
+plutil -replace CFBundleVersion -string "$((build_num + 1))" "$PLIST"
 python3 - "$PYPROJECT" "$next" <<'PY'
 import re
 import sys

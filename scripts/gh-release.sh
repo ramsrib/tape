@@ -3,11 +3,11 @@
 #
 #   gh-release.sh [patch|minor|major] [--verify]
 #
-# The workflow bumps the version (patch by default), commits and pushes the
-# bump to main, builds, signs, notarizes, publishes the GitHub release and
-# bumps the cask. It releases origin/main, so this refuses while this checkout
-# has commits that are not pushed. --verify signs and notarizes the current
-# version without bumping or publishing anything.
+# The workflow bumps the version (patch by default), checks the exact bumped
+# tree, pushes the bump to main, builds, signs, notarizes, publishes the GitHub
+# release, and bumps the cask. It releases origin/main, so this refuses while
+# this checkout has commits that are not pushed. --verify signs and notarizes
+# the current version without bumping or publishing anything.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REPO=ramsrib/tape
@@ -22,7 +22,7 @@ for arg in "$@"; do
 done
 
 # On a Mac signed in to several GitHub accounts, act as the repo's owner.
-export GH_TOKEN=${GH_TOKEN:-$(gh auth token --user ramsrib 2>/dev/null || gh auth token)}
+export GH_TOKEN=${GH_TOKEN:-$(gh auth token --hostname github.com --user ramsrib 2>/dev/null || gh auth token --hostname github.com)}
 
 git fetch -q origin main
 if [[ -n $(git rev-list origin/main..HEAD) ]]; then
@@ -31,15 +31,20 @@ if [[ -n $(git rev-list origin/main..HEAD) ]]; then
 fi
 
 since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-gh workflow run release -R "$REPO" --ref main -f bump="$bump" -f verify="$verify"
+dispatch_out=$(gh workflow run release -R "$REPO" --ref main -f bump="$bump" -f verify="$verify" 2>&1) || {
+    echo "$dispatch_out" >&2
+    exit 1
+}
+run=$(sed -nE 's|.*/actions/runs/([0-9]+).*|\1|p' <<<"$dispatch_out" | head -n 1)
 
-run=""
-for _ in $(seq 30); do
-    run=$(gh run list -R "$REPO" -w release -e workflow_dispatch -L 5 \
-        --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$since\")][-1].databaseId // empty")
-    [[ -n $run ]] && break
-    sleep 2
-done
+if [[ -z $run ]]; then
+    for _ in $(seq 30); do
+        run=$(gh run list -R "$REPO" -w release -e workflow_dispatch -L 5 \
+            --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$since\")][-1].databaseId // empty")
+        [[ -n $run ]] && break
+        sleep 2
+    done
+fi
 [[ -n $run ]] || { echo "!! the run did not show up; see gh run list -R $REPO -w release" >&2; exit 1; }
 
 echo "== https://github.com/$REPO/actions/runs/$run"
