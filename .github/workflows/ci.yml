@@ -25,7 +25,7 @@ jobs:
           brew list speexdsp >/dev/null 2>&1 || brew install speexdsp
 
       - name: Sync dependencies
-        run: uv sync --frozen --extra local
+        run: uv sync --frozen --python 3.12 --extra local
 
       - name: Run full verification gate
         run: make check
