@@ -39,6 +39,10 @@ defaults:
 
 jobs:
   release:
+    # The signing, notary and tap secrets live in this environment, which only
+    # main may deploy to: a workflow run from any other branch never sees them.
+    # Set one with: gh secret set NAME --env release -R ramsrib/tape
+    environment: release
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
