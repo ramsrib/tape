@@ -111,7 +111,9 @@ menu bar icon is the status surface, Open Last Note the retrieval path).
 Install: `make app` at the repo root (bundles Tape.app with
 `Contents/Helpers/tapecap`, installs `~/.tape/bin/tapecap`, signs). Release:
 `make release` (triggers `.github/workflows/release.yml` to sign, notarize,
-publish GitHub release, and bump `ramsrib/homebrew-tap`). Tests: `swift test`
+publish GitHub release, and bump `ramsrib/homebrew-tap`; its secrets live in
+the repo's `release` environment, which only main may use, and a published
+release can't be changed). Tests: `swift test`
 (or `make check` from repo root).
 Dev loop: `make bar` (debug build) or `swift build -c release &&
 .build/release/tapebar` from a terminal

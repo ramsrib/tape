@@ -196,6 +196,11 @@ cross-process contracts.
   the Homebrew-managed engine; Hugging Face model weights live in
   `~/.cache/huggingface`).
 
+## Security
+
+Report a security problem privately, not in a public issue: see
+[SECURITY.md](SECURITY.md).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

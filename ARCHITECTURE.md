@@ -227,6 +227,20 @@ Python, permanent; shells are replaceable. The durable value is the pipeline
     enforces lint, unit tests, plugin dependency direction, version sync, and
     `snake_case` JSON contracts (`docs/contracts.md`).
 
+**2026-12-17 (open source: release and repository hardening):**
+
+29. **Release secrets reach only main, and a release can't change once out.**
+    A repository secret is readable by a workflow on any branch, so anyone who
+    could push a branch could read the Developer ID certificate. The signing,
+    notary and tap secrets live in the repo's `release` environment instead,
+    which only `main` may deploy to, and only the release job names it.
+    Published releases are immutable and `v*` tags can't be moved or deleted,
+    so a release's zip, wheel and sdist are what was notarized and checksummed
+    into the cask. `release.sh` works with that: `gh release create` attaches
+    the files before it publishes, and nothing re-tags. Pull requests are
+    collaborators-only, and outside contributors' CI runs wait for approval.
+    Security problems are reported privately (`SECURITY.md`).
+
 ## The shape
 
 ```
