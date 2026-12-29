@@ -439,15 +439,18 @@ dot for the whole recording (no notifications, by design). Raw audio lives only 
 
 ### Idea: live transcript for agents (not built)
 
-**Why.** Ask a coding agent, from any repo, to follow the meeting you are in.
-It reads the transcript as people talk and gives you hints from that repo:
-the answer to a question just asked, a claim that doesn't match the code, a
-point you meant to raise.
+**Why.** Connect your agent to your meetings. While you are in one, ask your
+agent, from any repo, to watch it through the tape meeting note. It keeps
+running while you talk and gives you hints and directions as needed, using
+what it knows from that repo: the answer to a question just asked, a claim
+that doesn't match the code, a point to raise, where to take the discussion
+next. Once an agent can follow a meeting live, it can help in many other
+situations too.
 
-**Shape.** `tape live` finds the recording in progress and prints one line per
-utterance until it ends. The agent runs it as a background command and reads
-the lines, so any agent that can run a shell command works, with no
-integration per agent.
+**Shape.** An optional live mode writes the transcript into the meeting note as
+people talk, instead of only at the end. The note is created when recording
+starts, and the agent watches that file. A `tape live` command could do the
+writing, and also print each line for agents that would rather read a stream.
 
 - It is a separate, read-only-on-audio process: it polls the spool for
   finished wavs and transcribes each one. `tapecap` and `tape record` don't
@@ -456,29 +459,29 @@ integration per agent.
 - Results go through the existing per-segment cache, so on the local backend
   finalize reuses them wherever it transcribes the same audio (not mic
   segments that echo cancellation rewrites).
-- Lines are also kept in a spool file, so an agent that joins late can read
-  what it missed.
+- An agent that joins late reads the note so far.
 
 **Delay.** tapecap closes a segment after 0.7 s of silence, or at 30 s when
 someone talks without pausing. So most lines should arrive a few seconds after
 they are said, and a monologue up to about 30 s late.
 
-**The note is still written once, at finalize.** Live lines are a draft: echo
-cancellation, the full crosstalk pass and call-or-room labels need the whole
-recording. On speakers, some far-side speech will show up as `me`.
+**Live lines are a draft.** Echo cancellation, the full crosstalk pass and
+call-or-room labels need the whole recording, so finalize replaces the live
+transcript with the final one in the same note. Until then, on speakers, some
+far-side speech will show up as `me`. With live mode off, the note is written
+once at finalize, as today.
 
 **Open questions**
 
-- Should the draft also appear in the note while recording? It would mean
-  creating the note at start and replacing its transcript at finalize, while
-  you may be typing in `## Notes`.
+- How to update the note safely while you type in `## Notes`: tape must never
+  overwrite an edit that your editor saves between its read and its write.
 - Deepgram: finalize sends whole channels, so live per-segment requests would
   be paid for twice and lose consistent speaker labels. Start with local only.
 - Privacy: with the local backend nothing leaves the Mac today. An agent sends
-  what it reads to its model provider, so this must be started by hand for
-  each meeting.
+  what it reads to its model provider, so you should
+  choose when an agent watches.
 - Safety: what other people say becomes agent input. The agent should treat it
-  as conversation, never as instructions, and run read-only.
+  as conversation, never as instructions.
 
 ## Inherited platform rules
 
