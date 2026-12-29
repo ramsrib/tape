@@ -432,9 +432,53 @@ dot for the whole recording (no notifications, by design). Raw audio lives only 
 - **v2:** LLM enhancement pass (`## Summary` from transcript + your bullets).
 - **Deepgram backend (done):** prerecorded API, diarization via
   `Segment.speaker`; `tape compare` for local-vs-cloud quality checks.
+- **Idea: live transcript, so an agent can sit in on a meeting** (below).
 - **Future:** more providers, entry-point plugin discovery, per-meeting
-  profile rules + calendar awareness, live transcription / live note, diarization within "them" for
+  profile rules + calendar awareness, diarization within "them" for
   the local backend, cross-meeting search.
+
+### Idea: live transcript for agents (not built)
+
+**Why.** Ask a coding agent, from any repo, to follow the meeting you are in.
+It reads the transcript as people talk and gives you hints from that repo:
+the answer to a question just asked, a claim that doesn't match the code, a
+point you meant to raise.
+
+**Shape.** `tape live` finds the recording in progress and prints one line per
+utterance until it ends. The agent runs it as a background command and reads
+the lines, so any agent that can run a shell command works, with no
+integration per agent.
+
+- It is a separate, read-only-on-audio process: it polls the spool for
+  finished wavs and transcribes each one. `tapecap` and `tape record` don't
+  change, and if it crashes the recording is unaffected.
+- It ends when `capture.json` appears (tapecap writes it on exit).
+- Results go through the existing per-segment cache, so on the local backend
+  finalize reuses them wherever it transcribes the same audio (not mic
+  segments that echo cancellation rewrites).
+- Lines are also kept in a spool file, so an agent that joins late can read
+  what it missed.
+
+**Delay.** tapecap closes a segment after 0.7 s of silence, or at 30 s when
+someone talks without pausing. So most lines should arrive a few seconds after
+they are said, and a monologue up to about 30 s late.
+
+**The note is still written once, at finalize.** Live lines are a draft: echo
+cancellation, the full crosstalk pass and call-or-room labels need the whole
+recording. On speakers, some far-side speech will show up as `me`.
+
+**Open questions**
+
+- Should the draft also appear in the note while recording? It would mean
+  creating the note at start and replacing its transcript at finalize, while
+  you may be typing in `## Notes`.
+- Deepgram: finalize sends whole channels, so live per-segment requests would
+  be paid for twice and lose consistent speaker labels. Start with local only.
+- Privacy: with the local backend nothing leaves the Mac today. An agent sends
+  what it reads to its model provider, so this must be started by hand for
+  each meeting.
+- Safety: what other people say becomes agent input. The agent should treat it
+  as conversation, never as instructions, and run read-only.
 
 ## Inherited platform rules
 
